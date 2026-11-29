@@ -1,82 +1,49 @@
 # Doomvigil
 
-**Doomvigil** — a Doomsday countdown butler. The name passed the Phase 6 name check and was picked by Precious on 2026-11-29. Live on a Fly.io Sprite: https://doomvigil-b66kt.sprites.app
+**My personal agent for the Doomsday countdown — it serves the day's drop, and it checks the clip before it serves it.**
 
-**Hacksgiving 2026 (Fly.io) entry — Precious Azuka.** A personal agent that
-lives on a Fly.io Sprite, holds her real Doomsday clip pool, and serves the
-day's drop — checked, named her way, and logged.
+Live: https://doomvigil-b66kt.sprites.app
+Built by Precious Azuka for Hacksgiving 2026 (Fly.io Sprites).
 
-## What it is
+## What this is
 
-Precious is running a 30-day countdown to *Avengers: Doomsday* (in cinemas
-Fri 18 Dec 2026): one saved edit dropped per day from her pool of clips. Her
-rules are specific:
+I'm counting down to *Avengers: Doomsday* (in cinemas Fri 18 Dec 2026) with one saved edit dropped per day from my pool of 74 clips. Doomvigil is the agent I put in charge of that countdown. It lives on a Fly.io Sprite — its own persistent little computer — and every day it:
 
-- **She counts DOWN.** Film day is "1 day to Doom", the day before is 2, and
-  so on (30 Nov 2026 = 19). Never forward "Day N" numbers.
-- **Picks are named by creator + what the clip is** — never by number alone.
-- **A clip is only served after its actual file is checked.** A blank video
-  was once delivered to her as "done" — twice. So the butler extracts a real
-  frame from the file before serving; a blank or corrupt file is **refused**,
-  the refusal is logged, and the next unserved clip is offered and checked
-  instead.
+- Counts **down**, my way: film day is "1 day to Doom", the day before is 2. Never forward day numbers.
+- Serves the day's drop **by creator and what the clip is** — never by number alone.
+- **Checks the actual video file before serving it.** It extracts a real frame from the file and measures it. A blank or corrupt file is refused, the refusal is logged, and the next clip is offered and checked instead.
+
+## Why the check exists
+
+A blank video once went out as a finished drop — twice. So in my countdown, nothing is served on trust. Doomvigil proves the file is good first, and it shows its proof: the frame it extracted is on the page, next to the pick.
 
 ## How it works
 
-- `manifest.json` — the pool: 74 active clips (76 saved, #4 and #10 removed
-  by Precious), each with number, creator handle, description, source URL and
-  the exact on-disk video filename. Built by `build_manifest.py` from
-  `doomsday-challenge/saved-tiktok-links.md` + the `videos/` folder.
-- `schedule.json` — the dated drop queue transcribed from
-  `doomsday-challenge/drop-queue.md`, including her pins (e.g. #68 @jcfu7ure
-  pinned to Sun 13 Dec 2026).
-- `agent/butler.py` — the agent. Python stdlib only; ffmpeg/ffprobe via
-  subprocess. No pip dependencies, no LLM, no API key for the agent itself.
-  - Countdown: `(18 Dec 2026 − date) + 1`.
-  - Frame check: ffprobe duration → ffmpeg extracts one frame at ~40% as a
-    grayscale PGM → pure-Python mean/stdev over the pixels. A frame with
-    mean < 3 or stdev < 2 is blank/solid → FAIL. Corrupt/unreadable → FAIL.
-  - Every serve and refusal is appended to `logs/served.jsonl` and
-    `logs/served-log.md`.
-- `agent/github_connector.py` — the GitHub connector integration. Locally it
-  is a stub that writes the same log to disk; on the Sprite, the identical
-  log is committed to GitHub through the Sprites GitHub connector gateway
-  (credential never enters the Sprite). This is the entry's required
-  "≥1 Sprites connector" usage. Steps are spelled out in the module.
-- `web/` — the demo surface: `index.html` (regenerated on every serve) with
-  the days-to-Doom headline, today's pick by creator + description, the real
-  extracted frame, and a refusal panel when a check fails.
+- `manifest.json` — my pool: 74 active clips (76 saved; I removed 2), each with its creator, description, source link and exact video filename.
+- `schedule.json` — my drop queue by date, including my pins (for example, @jcfu7ure's edit is pinned to Sun 13 Dec 2026).
+- `agent/butler.py` — the agent. Python standard library only; ffmpeg/ffprobe do the video work. No pip dependencies, no model API key.
+  - Countdown: `(18 Dec 2026 − today) + 1`.
+  - Frame check: ffprobe reads the duration, ffmpeg extracts one frame at ~40% as a grayscale image, and plain Python measures the pixels. A frame that is blank or solid fails. A file that can't be read fails.
+  - Every serve and every refusal is written to `logs/served.jsonl` and `logs/served-log.md`.
+- `agent/github_connector.py` — the Sprites GitHub connector. On the Sprite, the same serve/refusal log is committed to this repository through the connector, so the record of what Doomvigil served — and refused — lives here, not only on the agent's own disk. No credential ever enters the Sprite.
+- `web/` — the public page, regenerated on every serve: the countdown, today's pick, the extracted frame, and a refusal panel whenever a check fails.
 
-## Run it locally
+## Run it
 
-```bash
-python3 build_manifest.py                      # rebuild manifest.json from the source list
+```
 python3 agent/butler.py countdown --date 2026-11-30   # -> "19 days to Doom"
-python3 agent/butler.py serve --date 2026-11-30       # serve that date's scheduled drop
+python3 agent/butler.py serve --date 2026-11-30       # serve that date's drop
 python3 agent/butler.py check /path/to/clip.mp4       # frame-check one file
-python3 agent/butler.py demo --date 2026-11-30        # serve + blank-file refusal demo
-python3 agent/serve_page.py 8765                      # demo page at http://127.0.0.1:8765
+python3 agent/butler.py demo --date 2026-11-30        # serve, then the blank-file refusal
+python3 agent/serve_page.py                           # the page, on port 8080
 ```
 
-Pool videos are read from `../doomsday-challenge/videos/` by default; set
-`BUTLER_VIDEO_DIR` to point elsewhere (on the Sprite: the uploaded clips
-folder).
+Pool videos are read from the folder named by `BUTLER_VIDEO_DIR` (on the Sprite, the clips folder uploaded with the agent).
 
-## How it runs on a Sprite
+## On the Sprite
 
-See **SPRITE-SETUP.md** for the ordered deploy steps. In short: the Sprite is
-the butler's own persistent Linux computer — the pool manifest, schedule,
-logs and a small set of real clips live as files on its disk (a Sprite's
-processes die on cold stop; files survive), its public HTTPS URL wakes it,
-and each request runs the serve flow for the real date. It sleeps free the
-rest of the day — exactly the shape Sprites are built for: a daily ritual
-agent that is awake for seconds a day. Served/refusal logs are committed back
-to GitHub via the GitHub connector, so the record lives outside the Sprite
-too.
+The Sprite holds the manifest, the schedule, the logs and the clips for the days around now. It sleeps when nobody is looking and wakes when its URL is opened — a daily-ritual agent that is awake for seconds a day, which is exactly the shape Sprites are built for. The web service is registered with `sprite-env services create` on port 8080, and the GitHub connector is granted to this Sprite by name prefix.
 
-## Demo
+## The demo
 
-See **DEMO-SCRIPT.md** (60–90 seconds: serve a good clip, feed it a blank
-file, watch the refusal, show the log). The blank file used in the demo
-(`assets/blank-test.mp4`) is a real blank mp4 created with ffmpeg — staging
-is disclosed in the script, never faked.
+Ninety seconds: the live page with today's countdown and pick, the frame the agent extracted from today's actual file, a genuinely blank mp4 fed to it live and refused, and this repo's log showing the serve and the refusal, committed by the agent itself. The blank file (`assets/blank-test.mp4`) is a real blank file made with ffmpeg for that test — staging, disclosed, never passed off as a pool clip.

@@ -1,16 +1,50 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Doomsday Countdown Butler</title>
+<title>Doomvigil — 19 Days to Doom</title>
 <style>
- body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:24px}
- main{max-width:640px;margin:0 auto}
- h1{font-size:2.2rem;margin:.2em 0} .date{color:#8b949e}
- .pick{font-size:1.4rem;font-weight:600} img{width:100%;border-radius:12px;margin-top:12px}
- .refusal{border:1px solid #f85149;border-radius:12px;padding:12px 16px;margin-top:20px}
- .refusal h2{color:#f85149;font-size:1.1rem;margin:.2em 0}
-</style></head><body><main>
-<p class="date">2026-11-30</p><h1>19 days to Doom</h1>
-<p class='pick'>@az1yah_15</p><p class='desc'>Doomsday clues/teases video, "All these clues and teases for Doomsday as the multiverse collapses" (76s)</p><img src='frames/13-az1yah15.png' alt='Real frame extracted from today's clip'>
+@font-face{font-family:'Avengeance Heroic Avenger';src:url('fonts/avengeance-bd.woff') format('woff');font-weight:700}@font-face{font-family:'Avengeance Heroic Avenger';src:url('fonts/avengeance.woff') format('woff');font-weight:400}
+.creditsbar{margin-top:24px;border:1px solid #2c332a;border-radius:16px;background:#070908;padding:28px 32px;display:grid;grid-template-columns:300px 1fr;gap:32px;align-items:stretch}
+.ratingbox{border:2px solid #c33;border-radius:6px;padding:16px 20px;display:flex;flex-direction:column;justify-content:center}
+.ratingbox .rb-top{font-family:'Oswald',sans-serif;font-size:.68rem;letter-spacing:.3em;color:#e88;text-transform:uppercase}
+.ratingbox .rb-big{font-family:'Archivo',sans-serif;font-weight:900;font-size:2.2rem;color:#ff5a5a;line-height:1.05;margin:6px 0}
+.ratingbox .rb-why{font-size:.82rem;color:#c9c6bb;line-height:1.5}
+.ratingbox code{color:#fff}
+.billingblock{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.14em;line-height:2;color:#b9beb9;font-size:.8rem;align-self:center}
+.billingblock b{color:#fff;font-weight:600}
+.billingblock .g{color:#7cc98f}
+@media (max-width:720px){.creditsbar{grid-template-columns:1fr}}
 
-</main></body></html>
+
+*{box-sizing:border-box}
+body{margin:0;background:#050607;color:#e8e6df;font-family:'Archivo',sans-serif;padding:32px 24px 64px}
+main{max-width:1080px;margin:0 auto}
+.poster{position:relative;border-radius:16px;overflow:hidden;border:1px solid #2c332a;background:#000}
+video.still{width:100%;height:600px;object-fit:contain;background:#000;display:block}
+.lockup{text-align:center;padding:36px 24px 24px}
+.wordmark{font-family:'Avengeance Heroic Avenger','Archivo',sans-serif;font-size:clamp(2.6rem,8vw,4.6rem);letter-spacing:.06em;line-height:1.25;padding:.06em .1em;color:#dfe3e8;background:linear-gradient(180deg,#ffffff 0%,#d7dbe0 45%,#aeb4bc 70%,#e6e9ed 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
+.tagline{font-family:'Oswald',sans-serif;letter-spacing:.5em;font-size:.72rem;color:#b9beb9;text-transform:uppercase;margin-top:10px}
+.billing{padding:28px 40px 36px}
+.countline{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap}
+.count{font-family:'Archivo',sans-serif;font-weight:900;font-size:clamp(4.2rem,11vw,7rem);line-height:.9;color:#fff}
+.countunit{font-family:'Oswald',sans-serif;font-size:clamp(1.3rem,3.4vw,2rem);letter-spacing:.24em;text-transform:uppercase;color:#d8d5cc}
+.countunit b{color:#57b06e}
+.credits{margin-top:16px;border-top:1px solid rgba(255,255,255,.25);padding-top:16px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:end}
+.pick{font-family:'Oswald',sans-serif;font-size:1.5rem;font-weight:600;letter-spacing:.04em}
+.desc{color:#c9c6bb;max-width:520px;line-height:1.55;font-size:.98rem;margin-top:6px}
+.credit{margin-top:10px;font-size:.85rem;color:#9aa294}.credit a{color:#7cc98f;text-decoration:none;border-bottom:1px solid #3a4a3a}
+.stamp{font-family:'Oswald',sans-serif;letter-spacing:.18em;border:2px solid #57b06e;color:#7cc98f;border-radius:4px;padding:6px 14px;transform:rotate(-2deg);text-transform:uppercase;font-size:.78rem;white-space:nowrap}
+.below{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
+.panel{border:1px solid #2c332a;border-radius:16px;padding:24px 32px;background:#0a0d0a}
+.panel h3{font-family:'Oswald',sans-serif;letter-spacing:.22em;font-size:.75rem;text-transform:uppercase;color:#9aa294;margin:0 0 12px}
+.panel p{color:#c9c6bb;line-height:1.6;margin:0;font-size:.95rem}
+.panel code{color:#fff}
+.panel.refusal{border-color:#5a2326;background:#100a0a}
+.panel.refusal h3{color:#e5484d}
+footer{margin-top:32px;color:#7d8378;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:720px){.below{grid-template-columns:1fr}video.still{height:440px}.billing{padding:24px}}
+
+</style></head><body><main>
+<section class="poster"><div class="lockup"><div class="wordmark">DOOMVIGIL</div><div class="tagline">The Doomsday Countdown Butler</div></div><video class='still' controls preload='metadata' poster='frames/13-az1yah15.png' src='drops/13-az1yah15.mp4'></video><div class="billing"><div class='countline'><span class='count'>19</span><span class='countunit'>Days to <b>Doom</b></span></div><div class='credits'><div><div class='pick'>@az1yah_15</div><div class='desc'>Doomsday clues/teases video, "All these clues and teases for Doomsday as the multiverse collapses" (76s) Today's drop, from a pool of 74.</div><div class='credit'>Clip by <a href='https://vm.tiktok.com/ZSpUq99E9/'>@az1yah_15 on TikTok</a> — saved to the countdown pool; the original post is linked.</div></div><span class='stamp'>Checked &amp; Served</span></div></div></section>
+<section class='creditsbar'><div class='ratingbox'><span class='rb-top'>The blank test was</span><span class='rb-big'>REFUSED</span><span class='rb-why'><code>blank-test.mp4</code> — a genuinely blank file, fed to the agent on purpose. frame is blank/solid (mean=0.0, stdev=0.0). Not served. The next clip is offered instead.</span></div><p class='billingblock'>Doomvigil presents · today's drop <b>@AZ1YAH_15</b> · a file that fails is never served · every serve and every refusal logged · committed to GitHub through the Sprites connector · a personal agent on a Fly.io Sprite</p></section>
+<footer><span>Doomvigil · A personal agent on a Fly.io Sprite</span><span>Avengers: Doomsday · Fri 18 Dec 2026</span></footer></main></body></html>

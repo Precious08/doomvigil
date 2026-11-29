@@ -2,8 +2,8 @@
 """
 Doomvigil - Precious's Hacksgiving 2026 entry. Doomvigil is the checked public name, picked by Precious 2026-11-29.
 
-A personal agent that holds her real Doomsday clip pool, serves the day's drop
-named by creator + description in HER countdown, and frame-checks the actual
+A personal agent that holds Precious's real Doomsday clip pool, serves the day's drop
+named by creator + description in his countdown, and frame-checks the actual
 video file before serving it. A blank/corrupt file is refused, logged, and the
 next unserved clip is offered and checked instead.
 
@@ -21,7 +21,7 @@ Env:
                     (default: ../../doomsday-challenge/videos relative to repo root;
                      on the Sprite, the uploaded clips folder)
 """
-import argparse, json, math, os, subprocess, sys
+import argparse, json, math, os, shutil, subprocess, sys
 from datetime import date
 from pathlib import Path
 
@@ -89,9 +89,17 @@ def frame_check(path: Path, frames_dir: Path):
     if mean < 3.0 or stdev < 2.0:
         return dict(passed=False, reason=f"frame is blank/solid (mean={mean:.1f}, stdev={stdev:.1f})",
                     mean=round(mean, 2), stdev=round(stdev, 2), frame=str(pgm))
+    # Display frame: a proper colour still at 960 wide, extracted from the
+    # video itself (the tiny grayscale PGM above is only the measuring copy).
     png = frames_dir / (path.stem + ".png")
-    subprocess.run(["ffmpeg", "-v", "error", "-i", str(pgm), "-y", str(png)],
-                   capture_output=True)
+    dur = probe_duration(path)
+    at = max(0.1, dur * 0.4) if dur else 0.1
+    r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{at:.2f}", "-i", str(path),
+                        "-frames:v", "1", "-vf", "scale=960:-1", "-y", str(png)],
+                       capture_output=True)
+    if r.returncode != 0 or not png.exists():
+        subprocess.run(["ffmpeg", "-v", "error", "-i", str(pgm), "-y", str(png)],
+                       capture_output=True)
     return dict(passed=True, reason=f"real frame (mean={mean:.1f}, stdev={stdev:.1f})",
                 mean=round(mean, 2), stdev=round(stdev, 2), frame=str(png if png.exists() else pgm))
 
@@ -131,7 +139,8 @@ def attempt(entry, d, frames_dir):
     chk = frame_check(path, frames_dir)
     base = dict(date=d.isoformat(), days_to_doom=days_to_doom(d),
                 number=entry["number"], creator=entry["creator"],
-                description=entry["description"], video_filename=entry["video_filename"])
+                description=entry["description"], video_filename=entry["video_filename"],
+                source_url=entry.get("source_url", ""))
     if chk["passed"]:
         ev = dict(base, event="served", check=chk["reason"], frame=chk["frame"])
         sync = log_event(ev)
@@ -176,38 +185,106 @@ def serve(d: date):
     return None
 
 def write_page(d, served_ev, refusal_ev):
-    """Render the demo page (web/index.html) from the latest serve result."""
-    frame_img = ""
-    if served_ev and served_ev.get("frame"):
-        frame_img = f"frames/{Path(served_ev['frame']).name}"
-    refusal_html = ""
-    if refusal_ev:
-        refusal_html = (f'<section class="refusal"><h2>Refused — not served</h2>'
-                        f"<p>{refusal_ev['video_filename']}: {refusal_ev['reason']}</p></section>")
-    pick_html = "<p>No clip could be served today.</p>"
+    """Render the poster page (web/index.html) from the latest serve result."""
+    n = days_to_doom(d)
+    unit = "Day" if n == 1 else "Days"
+    video_block = ""
+    billing_inner = "<p class='noclip'>No clip could be served today.</p>"
+    check_txt = ""
+    creator_caps = ""
     if served_ev:
-        pick_html = (f"<p class='pick'>{served_ev['creator']}</p>"
-                     f"<p class='desc'>{served_ev['description']}</p>"
-                     + (f"<img src='{frame_img}' alt='Real frame extracted from today's clip'>" if frame_img else ""))
-    html = PAGE.format(doom=doom_label(d), date=d.isoformat(), pick=pick_html, refusal=refusal_html)
+        frame_img = f"frames/{Path(served_ev['frame']).name}" if served_ev.get("frame") else ""
+        # the drop itself, playable on the page: copy the served clip into web/drops/
+        drops = ROOT / "web" / "drops"
+        drops.mkdir(parents=True, exist_ok=True)
+        src_clip = video_dir() / served_ev["video_filename"]
+        if src_clip.exists():
+            shutil.copy2(src_clip, drops / served_ev["video_filename"])
+        video_block = (f"<video class='still' controls preload='metadata' "
+                       f"poster='{frame_img}' src='drops/{served_ev['video_filename']}'></video>")
+        credit = ""
+        if served_ev.get("source_url"):
+            credit = (f"<div class='credit'>Clip by <a href='{served_ev['source_url']}'>"
+                      f"{served_ev['creator']} on TikTok</a> — saved to the countdown pool; "
+                      f"the original post is linked.</div>")
+        billing_inner = (
+            f"<div class='countline'><span class='count'>{n}</span>"
+            f"<span class='countunit'>{unit} to <b>Doom</b></span></div>"
+            f"<div class='credits'><div><div class='pick'>{served_ev['creator']}</div>"
+            f"<div class='desc'>{served_ev['description']} Today's drop, from a pool of 74.</div>"
+            f"{credit}</div><span class='stamp'>Checked &amp; Served</span></div>")
+        check_txt = served_ev.get("check", "passed")
+        creator_caps = served_ev["creator"].upper()
+    refusal_box = ""
+    if refusal_ev:
+        fname = refusal_ev["video_filename"].split(" (")[0]
+        refusal_box = (f"<div class='ratingbox'><span class='rb-top'>The blank test was</span>"
+                       f"<span class='rb-big'>REFUSED</span>"
+                       f"<span class='rb-why'><code>{fname}</code> — a genuinely blank file, fed to the agent on purpose. {refusal_ev['reason']}. "
+                       f"Not served. The next clip is offered instead.</span></div>")
+    billing_block = (
+        f"<p class='billingblock'>Doomvigil presents · today's drop <b>{creator_caps}</b> · "
+        f"a file that fails is never served · "
+        f"every serve and every refusal logged · committed to GitHub through the Sprites "
+        f"connector · a personal agent on a Fly.io Sprite</p>")
+    creditsbar = ""
+    if served_ev:
+        creditsbar = f"<section class='creditsbar'>{refusal_box}{billing_block}</section>"
+    html = ("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\n"
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+            f"<title>Doomvigil — {n} {unit} to Doom</title>\n<style>\n" + POSTER_CSS + "\n</style></head>"
+            "<body><main>\n<section class=\"poster\">"
+            "<div class=\"lockup\"><div class=\"wordmark\">DOOMVIGIL</div>"
+            "<div class=\"tagline\">The Doomsday Countdown Butler</div></div>"
+            + video_block
+            + f"<div class=\"billing\">{billing_inner}</div></section>\n"
+            + creditsbar
+            + "\n<footer><span>Doomvigil · A personal agent on a Fly.io Sprite</span>"
+              "<span>Avengers: Doomsday · Fri 18 Dec 2026</span></footer>"
+            "</main></body></html>")
     (ROOT / "web" / "index.html").write_text(html, encoding="utf-8")
 
-PAGE = """<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Doomvigil — Doomsday Countdown Butler</title>
-<style>
- body{{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:24px}}
- main{{max-width:640px;margin:0 auto}}
- h1{{font-size:2.2rem;margin:.2em 0}} .date{{color:#8b949e}}
- .pick{{font-size:1.4rem;font-weight:600}} img{{width:100%;border-radius:12px;margin-top:12px}}
- .refusal{{border:1px solid #f85149;border-radius:12px;padding:12px 16px;margin-top:20px}}
- .refusal h2{{color:#f85149;font-size:1.1rem;margin:.2em 0}}
-</style></head><body><main>
-<p class="date">{date}</p><h1>{doom}</h1>
-{pick}
-{refusal}
-</main></body></html>"""
+POSTER_CSS = """@font-face{font-family:'Avengeance Heroic Avenger';src:url('fonts/avengeance-bd.woff') format('woff');font-weight:700}@font-face{font-family:'Avengeance Heroic Avenger';src:url('fonts/avengeance.woff') format('woff');font-weight:400}
+.creditsbar{margin-top:24px;border:1px solid #2c332a;border-radius:16px;background:#070908;padding:28px 32px;display:grid;grid-template-columns:300px 1fr;gap:32px;align-items:stretch}
+.ratingbox{border:2px solid #c33;border-radius:6px;padding:16px 20px;display:flex;flex-direction:column;justify-content:center}
+.ratingbox .rb-top{font-family:'Oswald',sans-serif;font-size:.68rem;letter-spacing:.3em;color:#e88;text-transform:uppercase}
+.ratingbox .rb-big{font-family:'Archivo',sans-serif;font-weight:900;font-size:2.2rem;color:#ff5a5a;line-height:1.05;margin:6px 0}
+.ratingbox .rb-why{font-size:.82rem;color:#c9c6bb;line-height:1.5}
+.ratingbox code{color:#fff}
+.billingblock{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.14em;line-height:2;color:#b9beb9;font-size:.8rem;align-self:center}
+.billingblock b{color:#fff;font-weight:600}
+.billingblock .g{color:#7cc98f}
+@media (max-width:720px){.creditsbar{grid-template-columns:1fr}}
+
+
+*{box-sizing:border-box}
+body{margin:0;background:#050607;color:#e8e6df;font-family:'Archivo',sans-serif;padding:32px 24px 64px}
+main{max-width:1080px;margin:0 auto}
+.poster{position:relative;border-radius:16px;overflow:hidden;border:1px solid #2c332a;background:#000}
+video.still{width:100%;height:600px;object-fit:contain;background:#000;display:block}
+.lockup{text-align:center;padding:36px 24px 24px}
+.wordmark{font-family:'Avengeance Heroic Avenger','Archivo',sans-serif;font-size:clamp(2.6rem,8vw,4.6rem);letter-spacing:.06em;line-height:1.25;padding:.06em .1em;color:#dfe3e8;background:linear-gradient(180deg,#ffffff 0%,#d7dbe0 45%,#aeb4bc 70%,#e6e9ed 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
+.tagline{font-family:'Oswald',sans-serif;letter-spacing:.5em;font-size:.72rem;color:#b9beb9;text-transform:uppercase;margin-top:10px}
+.billing{padding:28px 40px 36px}
+.countline{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap}
+.count{font-family:'Archivo',sans-serif;font-weight:900;font-size:clamp(4.2rem,11vw,7rem);line-height:.9;color:#fff}
+.countunit{font-family:'Oswald',sans-serif;font-size:clamp(1.3rem,3.4vw,2rem);letter-spacing:.24em;text-transform:uppercase;color:#d8d5cc}
+.countunit b{color:#57b06e}
+.credits{margin-top:16px;border-top:1px solid rgba(255,255,255,.25);padding-top:16px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:end}
+.pick{font-family:'Oswald',sans-serif;font-size:1.5rem;font-weight:600;letter-spacing:.04em}
+.desc{color:#c9c6bb;max-width:520px;line-height:1.55;font-size:.98rem;margin-top:6px}
+.credit{margin-top:10px;font-size:.85rem;color:#9aa294}.credit a{color:#7cc98f;text-decoration:none;border-bottom:1px solid #3a4a3a}
+.stamp{font-family:'Oswald',sans-serif;letter-spacing:.18em;border:2px solid #57b06e;color:#7cc98f;border-radius:4px;padding:6px 14px;transform:rotate(-2deg);text-transform:uppercase;font-size:.78rem;white-space:nowrap}
+.below{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
+.panel{border:1px solid #2c332a;border-radius:16px;padding:24px 32px;background:#0a0d0a}
+.panel h3{font-family:'Oswald',sans-serif;letter-spacing:.22em;font-size:.75rem;text-transform:uppercase;color:#9aa294;margin:0 0 12px}
+.panel p{color:#c9c6bb;line-height:1.6;margin:0;font-size:.95rem}
+.panel code{color:#fff}
+.panel.refusal{border-color:#5a2326;background:#100a0a}
+.panel.refusal h3{color:#e5484d}
+footer{margin-top:32px;color:#7d8378;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:720px){.below{grid-template-columns:1fr}video.still{height:440px}.billing{padding:24px}}
+"""
 
 def make_blank(path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -216,7 +293,7 @@ def make_blank(path: Path):
 
 def demo(d: date):
     print("=== DEMO: serve the day's pick ===")
-    serve(d)
+    sev = serve(d)
     blank = ROOT / "assets" / "blank-test.mp4"
     if not blank.exists(): make_blank(blank)
     print("\n=== DEMO: now feed the butler a genuinely blank file ===")
@@ -227,6 +304,8 @@ def demo(d: date):
     log_event(ev)
     print(f"  frame check: {'PASS' if chk['passed'] else 'FAIL'} — {chk['reason']}")
     print("  REFUSED: this file is blank — not served. (logged to logs/served.jsonl + logs/served-log.md)")
+    if sev:
+        write_page(d, sev, ev)
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
