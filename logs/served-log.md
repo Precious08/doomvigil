@@ -3,3 +3,4 @@
 - 2026-11-30 — **19 days to Doom** — SERVED @az1yah_15 — Doomsday clues/teases video, "All these clues and teases for Doomsday as the multiverse collapses" (76s) (13-az1yah15.mp4; frame check: real frame (mean=9.9, stdev=15.4))
 - 2026-11-30 — REFUSED blank-test.mp4 (seeded test file) — frame is blank/solid (mean=0.0, stdev=0.0)
 - 2026-11-30 — **19 days to Doom** — SERVED @az1yah_15 — Doomsday clues/teases video, "All these clues and teases for Doomsday as the multiverse collapses" (76s) (13-az1yah15.mp4; frame check: real frame (mean=9.9, stdev=15.4))
+- 2026-11-30 — REFUSED blank-test.mp4 (seeded test file) — frame is blank/solid (mean=0.0, stdev=0.0)
