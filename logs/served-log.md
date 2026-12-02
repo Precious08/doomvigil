@@ -7,3 +7,4 @@
 - 2026-11-30 — **19 days to Doom** — SERVED @az1yah_15 — Doomsday clues/teases video, "All these clues and teases for Doomsday as the multiverse collapses" (76s) (13-az1yah15.mp4; frame check: real frame (mean=9.9, stdev=15.4))
 - 2026-11-30 — REFUSED blank-test.mp4 (seeded test file) — frame is blank/solid (mean=0.0, stdev=0.0)
 - 2026-12-01 — **18 days to Doom** — SERVED @koreanoli — Doomsday-month hype edit — "WAKE UP BRO IT'S DOOMSDAY MONTH" over crowd/party footage (17s) (77-koreanoli.mp4; frame check: real frame (mean=60.5, stdev=41.4))
+- 2026-12-02 — REFUSED 15-spartanfiles.mp4 — file missing
