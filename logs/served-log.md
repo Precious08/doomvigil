@@ -8,3 +8,4 @@
 - 2026-11-30 — REFUSED blank-test.mp4 (seeded test file) — frame is blank/solid (mean=0.0, stdev=0.0)
 - 2026-12-01 — **18 days to Doom** — SERVED @koreanoli — Doomsday-month hype edit — "WAKE UP BRO IT'S DOOMSDAY MONTH" over crowd/party footage (17s) (77-koreanoli.mp4; frame check: real frame (mean=60.5, stdev=41.4))
 - 2026-12-02 — REFUSED 15-spartanfiles.mp4 — file missing
+- 2026-12-02 — REFUSED 02-thekxldest.mp4 — file missing
