@@ -15,3 +15,4 @@
 - 2026-12-02 — REFUSED 12-dyrgeg.mp4 — file missing
 - 2026-12-02 — **17 days to Doom** — SERVED @_meta_noia._ — Avengers Doomsday edit, "Avengers is cooked" (63s) (14-metanoia.mp4; frame check: real frame (mean=38.8, stdev=21.7))
 - 2026-12-03 — REFUSED 16-az1yah15.mp4 — file missing
+- 2026-12-03 — REFUSED 02-thekxldest.mp4 — file missing
